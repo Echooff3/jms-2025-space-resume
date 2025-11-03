@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>John Skibicki III - Interactive 3D Resume</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+    }
+
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #ui-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .info-panel {
+      position: absolute;
+      background: rgba(3, 6, 64, 0.95);
+      backdrop-filter: blur(10px);
+      border: 2px solid #7B77F2;
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 500px;
+      pointer-events: all;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 40px rgba(123, 119, 242, 0.3);
+    }
+
+    .info-panel h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #7B77F2 0%, #B1A7F2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .info-panel h2 {
+      font-size: 1.5rem;
+      color: #B1A7F2;
+      margin-bottom: 15px;
+    }
+
+    .info-panel p {
+      line-height: 1.7;
+      color: #E8E6FF;
+      margin-bottom: 10px;
+    }
+
+    .contact-info {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: #B1A7F2;
+    }
+
+    .contact-info a {
+      color: #7B77F2;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .contact-info a:hover {
+      color: #B1A7F2;
+    }
+
+    #contact-panel a:hover {
+      background: rgba(123, 119, 242, 0.4) !important;
+      transform: scale(1.05);
+      box-shadow: 0 5px 30px rgba(123, 119, 242, 0.6);
+    }
+
+    #intro-panel {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      max-width: 700px;
+    }
+
+    #nav-menu {
+      position: absolute;
+      top: 30px;
+      right: 30px;
+      display: flex;
+      gap: 15px;
+      pointer-events: all;
+    }
+
+    .nav-btn {
+      background: rgba(123, 119, 242, 0.3);
+      border: 2px solid #7B77F2;
+      color: #E8E6FF;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-btn:hover {
+      background: rgba(123, 119, 242, 0.6);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(123, 119, 242, 0.5);
+    }
+
+    .nav-btn.active {
+      background: #7B77F2;
+    }
+
+    .skill-orb {
+      position: absolute;
+      background: radial-gradient(circle, rgba(123, 119, 242, 0.8) 0%, rgba(56, 52, 191, 0.4) 100%);
+      border: 2px solid #7B77F2;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      pointer-events: all;
+      box-shadow: 0 0 20px rgba(123, 119, 242, 0.6);
+    }
+
+    .skill-orb:hover {
+      transform: scale(1.2);
+      box-shadow: 0 0 40px rgba(123, 119, 242, 1);
+    }
+
+    #skill-detail {
+      bottom: 30px;
+      left: 30px;
+      max-width: 400px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #skill-detail.visible {
+      opacity: 1;
+    }
+
+    .timeline {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1200px;
+      height: 80vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+      perspective: 1000px;
+      z-index: 10;
+    }
+
+    .timeline-item {
+      background: rgba(3, 6, 64, 0.95);
+      border: 3px solid #7B77F2;
+      padding: 30px;
+      border-radius: 16px;
+      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      min-width: 300px;
+      max-width: 400px;
+      height: 500px;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      box-shadow: 0 10px 50px rgba(123, 119, 242, 0.3);
+      transform-style: preserve-3d;
+      overflow-y: auto;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+    }
+
+    .timeline-item:not(.active) {
+      transform: translate(-50%, -50%) scale(0.3) translateZ(-200px);
+      opacity: 0;
+      pointer-events: none;
+      filter: blur(5px);
+    }
+
+    .timeline-item.active {
+      transform: translate(-50%, -50%) scale(1.2) translateZ(100px);
+      opacity: 1;
+      filter: blur(0);
+      z-index: 10;
+      box-shadow: 0 30px 100px rgba(123, 119, 242, 0.8);
+      pointer-events: all;
+    }
+
+    .timeline-item.zoom-out {
+      animation: zoomOut 0.4s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    .timeline-item.zoom-in {
+      animation: zoomIn 0.4s cubic-bezier(0, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes zoomOut {
+      from {
+        transform: translate(-50%, -50%) scale(1.2) translateZ(100px);
+        opacity: 1;
+      }
+      to {
+        transform: translate(-50%, -50%) scale(0.3) translateZ(-200px);
+        opacity: 0;
+      }
+    }
+
+    @keyframes zoomIn {
+      from {
+        transform: translate(-50%, -50%) scale(0.3) translateZ(-200px);
+        opacity: 0;
+      }
+      to {
+        transform: translate(-50%, -50%) scale(1.2) translateZ(100px);
+        opacity: 1;
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    .timeline-item h3 {
+      color: #B1A7F2;
+      margin-bottom: 5px;
+    }
+
+    .timeline-item .date {
+      color: #7B77F2;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .timeline-item ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .timeline-item li {
+      color: #E8E6FF;
+      margin-bottom: 5px;
+      padding-left: 15px;
+      position: relative;
+    }
+
+    .timeline-item li::before {
+      content: '▹';
+      position: absolute;
+      left: 0;
+      color: #7B77F2;
+    }
+
+    .timeline-nav {
+      position: absolute;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 15px;
+      z-index: 11;
+    }
+
+    .timeline-nav-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(123, 119, 242, 0.3);
+      border: 2px solid #7B77F2;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .timeline-nav-dot.active {
+      background: #7B77F2;
+      transform: scale(1.5);
+    }
+
+    .timeline-nav-dot:hover {
+      background: rgba(123, 119, 242, 0.6);
+      transform: scale(1.3);
+    }
+
+    .timeline-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 50px;
+      height: 50px;
+      background: rgba(123, 119, 242, 0.3);
+      border: 2px solid #7B77F2;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      z-index: 11;
+      font-size: 1.5rem;
+      color: #7B77F2;
+      pointer-events: all;
+    }
+
+    .timeline-arrow:hover {
+      background: rgba(123, 119, 242, 0.6);
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    .timeline-arrow.left {
+      left: 20px;
+    }
+
+    .timeline-arrow.right {
+      right: 20px;
+    }
+
+    #instructions {
+      position: absolute;
+      bottom: 30px;
+      right: 30px;
+      background: rgba(3, 6, 64, 0.8);
+      border: 1px solid #7B77F2;
+      border-radius: 8px;
+      padding: 15px;
+      font-size: 0.85rem;
+      color: #B1A7F2;
+      pointer-events: all;
+      transition: opacity 0.3s ease;
+      opacity: 1;
+    }
+
+    #instructions.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      animation: bounce 2s infinite;
+      color: #7B77F2;
+      font-size: 2rem;
+    }
+
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% {
+        transform: translateX(-50%) translateY(0);
+      }
+      40% {
+        transform: translateX(-50%) translateY(-20px);
+      }
+      60% {
+        transform: translateX(-50%) translateY(-10px);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Scrollbar styling */
+    .timeline::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .timeline::-webkit-scrollbar-track {
+      background: rgba(3, 6, 64, 0.5);
+      border-radius: 4px;
+    }
+
+    .timeline::-webkit-scrollbar-thumb {
+      background: #7B77F2;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 768px) {
+      #intro-panel {
+        max-width: 90%;
+        padding: 20px;
+      }
+
+      #nav-menu {
+        top: 15px;
+        right: 15px;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .timeline {
+        width: 95%;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .timeline-item {
+        min-width: 280px;
+        height: 450px;
+      }
+
+      .timeline-arrow {
+        width: 40px;
+        height: 40px;
+        font-size: 1.2rem;
+      }
+
+      .timeline-arrow.left {
+        left: 10px;
+      }
+
+      .timeline-arrow.right {
+        right: 10px;
+      }
+
+      #skill-detail {
+        left: 5%;
+        right: 5%;
+        max-width: 90%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  
+  <div id="ui-overlay">
+    <!-- Navigation Menu -->
+    <div id="nav-menu">
+      <button class="nav-btn active" data-section="intro">Home</button>
+      <button class="nav-btn" data-section="experience">Experience</button>
+      <button class="nav-btn" data-section="skills">Skills</button>
+      <button class="nav-btn" data-section="contact">Contact</button>
+    </div>
+
+    <!-- Intro Panel -->
+    <div id="intro-panel" class="info-panel" style="background: transparent; border: none; box-shadow: none; max-width: 800px;">
+      <div style="text-align: center; position: relative;">
+        <h1 style="font-size: 5rem; margin-bottom: 0; text-shadow: 0 0 60px rgba(123, 119, 242, 1), 0 0 80px rgba(123, 119, 242, 0.7);">John Skibicki III Resume</h1>
+      </div>
+    </div>
+
+    <!-- Experience Timeline (hidden initially) -->
+    <div id="experience-section" class="hidden">
+      <div class="timeline-arrow left" onclick="prevExperience()">◀</div>
+      <div class="timeline-arrow right" onclick="nextExperience()">▶</div>
+      
+      <div class="timeline">
+        <div class="timeline-item active" data-index="0">
+          <h3>Tech Lead - FCB Chicago</h3>
+          <div class="date">Nov 2019 – Present</div>
+          <ul>
+            <li>Lead team of 3 developers building enterprise websites</li>
+            <li>Champion AI-enhanced development with GitHub Copilot</li>
+            <li>Own Cloud Security, Architecture, AI projects</li>
+            <li>Mentor peers in AI collaboration workflows</li>
+          </ul>
+        </div>
+        <div class="timeline-item" data-index="1">
+          <h3>Senior Software Engineer - Conversant</h3>
+          <div class="date">Feb 2018 – Feb 2019</div>
+          <ul>
+            <li>Led team of 3 developers</li>
+            <li>RTB bidding and Ad Unit Health systems</li>
+          </ul>
+        </div>
+        <div class="timeline-item" data-index="2">
+          <h3>Senior Developer - Answers Media</h3>
+          <div class="date">Sept 2012 – Nov 2013</div>
+          <ul>
+            <li>iOS developer</li>
+            <li>Digital brochure system architecture</li>
+          </ul>
+        </div>
+        <div class="timeline-item" data-index="3">
+          <h3>Awards & Recognition</h3>
+          <ul>
+            <li>🏅 2015 Gold Lion: Mobile Marketing</li>
+            <li>🎤 SXSW 2016 Presenter</li>
+            <li>🏆 2017 Gold Cannes Lion: Teddy Gun</li>
+            <li>💡 2019 U.S. Patent Application: AI Image Analysis</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="timeline-nav">
+        <div class="timeline-nav-dot active" onclick="goToExperience(0)"></div>
+        <div class="timeline-nav-dot" onclick="goToExperience(1)"></div>
+        <div class="timeline-nav-dot" onclick="goToExperience(2)"></div>
+        <div class="timeline-nav-dot" onclick="goToExperience(3)"></div>
+      </div>
+    </div>
+
+    <!-- Skill Detail Panel -->
+    <div id="skill-detail" class="info-panel">
+      <h2 id="skill-title">Skill Details</h2>
+      <p id="skill-description"></p>
+    </div>
+
+    <!-- Contact Panel -->
+    <div id="contact-panel" class="info-panel hidden" style="background: rgba(3, 6, 64, 0.95); max-width: 600px; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+      <h2 style="text-align: center; font-size: 2.5rem; margin-bottom: 30px; background: linear-gradient(135deg, #7B77F2 0%, #B1A7F2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Get In Touch</h2>
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <a href="https://www.linkedin.com/in/john-skibicki-iii-68294555" target="_blank" style="display: flex; align-items: center; gap: 15px; padding: 20px; background: rgba(123, 119, 242, 0.2); border: 2px solid #7B77F2; border-radius: 12px; color: #E8E6FF; text-decoration: none; font-weight: 600; font-size: 1.1rem; transition: all 0.3s ease;">
+          <span style="font-size: 2.5rem;">💼</span>
+          <div>
+            <div style="color: #B1A7F2; font-size: 0.9rem; margin-bottom: 4px;">Connect on</div>
+            <div>LinkedIn</div>
+          </div>
+        </a>
+        <a href="https://github.com/Echooff3" target="_blank" style="display: flex; align-items: center; gap: 15px; padding: 20px; background: rgba(123, 119, 242, 0.2); border: 2px solid #7B77F2; border-radius: 12px; color: #E8E6FF; text-decoration: none; font-weight: 600; font-size: 1.1rem; transition: all 0.3s ease;">
+          <span style="font-size: 2.5rem;">💻</span>
+          <div>
+            <div style="color: #B1A7F2; font-size: 0.9rem; margin-bottom: 4px;">Check out my</div>
+            <div>GitHub</div>
+          </div>
+        </a>
+        <div style="display: flex; align-items: center; gap: 15px; padding: 20px; background: rgba(123, 119, 242, 0.1); border: 2px solid rgba(123, 119, 242, 0.5); border-radius: 12px; color: #E8E6FF; font-size: 1.1rem;">
+          <span style="font-size: 2.5rem;">📍</span>
+          <div>
+            <div style="color: #B1A7F2; font-size: 0.9rem; margin-bottom: 4px;">Located in</div>
+            <div style="font-weight: 600;">Chicago, IL</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div id="instructions">
+      <strong>Controls:</strong><br>
+      • Click & Drag to rotate view<br>
+      • Scroll to zoom<br>
+      • Click skill orbs for details
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // Scene setup
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    // Camera position
+    camera.position.z = 15;
+
+    // Orbit controls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enableZoom = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.5;
+    controls.enablePan = false;
+
+    // Post-processing setup
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      2.0,  // strength (increased from 1.5)
+      0.6,  // radius (increased from 0.4)
+      0.7   // threshold (lowered from 0.85 for more glow)
+    );
+    composer.addPass(bloomPass);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+
+    const pointLight1 = new THREE.PointLight(0x7B77F2, 1, 100);
+    pointLight1.position.set(10, 10, 10);
+    scene.add(pointLight1);
+
+    const pointLight2 = new THREE.PointLight(0xB1A7F2, 1, 100);
+    pointLight2.position.set(-10, -10, -10);
+    scene.add(pointLight2);
+
+    // Create particle field
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 1000;
+    const posArray = new Float32Array(particlesCount * 3);
+
+    for(let i = 0; i < particlesCount * 3; i++) {
+      posArray[i] = (Math.random() - 0.5) * 50;
+    }
+
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particlesMaterial = new THREE.PointsMaterial({
+      size: 0.05,
+      color: 0x7B77F2,
+      transparent: true,
+      opacity: 0.6
+    });
+
+    const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particlesMesh);
+
+    // Create hover particle system for orbs
+    const hoverParticlesGeometry = new THREE.BufferGeometry();
+    const hoverParticlesCount = 100;
+    const hoverPosArray = new Float32Array(hoverParticlesCount * 3);
+    const hoverVelocities = new Float32Array(hoverParticlesCount * 3);
+    
+    for(let i = 0; i < hoverParticlesCount * 3; i++) {
+      hoverPosArray[i] = 0;
+      hoverVelocities[i] = (Math.random() - 0.5) * 0.1;
+    }
+    
+    hoverParticlesGeometry.setAttribute('position', new THREE.BufferAttribute(hoverPosArray, 3));
+    const hoverParticlesMaterial = new THREE.PointsMaterial({
+      size: 0.15,
+      color: 0x7B77F2,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending
+    });
+    
+    const hoverParticlesMesh = new THREE.Points(hoverParticlesGeometry, hoverParticlesMaterial);
+    scene.add(hoverParticlesMesh);
+
+    // Create skill spheres data
+    const skills = [
+      { name: 'AI & Copilot', desc: 'GitHub Copilot, Agent Mode, AI-driven development, prompt engineering', color: 0xB1A7F2, pos: [0, 3, 0] },
+      { name: 'Cloud', desc: 'AWS, Azure, Cloud Architecture, Security', color: 0xC5B8FF, pos: [4, 1, -2] },
+      { name: 'JavaScript', desc: 'Node.js, React, Next.js, Modern Web Development', color: 0xB1A7F2, pos: [-4, 1, -2] },
+      { name: 'C# / .NET', desc: '.NET Core, ASP.NET Core, Blazor', color: 0xA89EF0, pos: [3, -2, 1] },
+      { name: 'Python', desc: 'Backend Development, AI/ML Integration', color: 0xC5B8FF, pos: [-3, -2, 1] },
+      { name: 'Databases', desc: 'MSSQL, MySQL, MongoDB, SQLite', color: 0xB1A7F2, pos: [0, -3, -1] },
+      { name: 'Leadership', desc: 'Team Management, Mentoring, AI Advocacy', color: 0xA89EF0, pos: [2, 0, 3] },
+      { name: 'Architecture', desc: 'Software Design, System Architecture, Software 2.0', color: 0xC5B8FF, pos: [-2, 0, 3] }
+    ];
+
+    // Create 3D skill spheres
+    const skillMeshes = [];
+    skills.forEach((skill, index) => {
+      const geometry = new THREE.SphereGeometry(0.5, 32, 32);
+      const material = new THREE.MeshPhongMaterial({
+        color: skill.color,
+        emissive: skill.color,
+        emissiveIntensity: 0.6,
+        shininess: 100
+      });
+      const sphere = new THREE.Mesh(geometry, material);
+      sphere.position.set(...skill.pos);
+      sphere.userData = skill;
+      
+      // Add pulsing animation
+      sphere.userData.originalScale = 1;
+      sphere.userData.pulseSpeed = 0.5 + Math.random() * 0.5;
+      
+      scene.add(sphere);
+      skillMeshes.push(sphere);
+
+      // Add connecting lines
+      if (index > 0) {
+        const points = [
+          new THREE.Vector3(...skills[0].pos),
+          new THREE.Vector3(...skill.pos)
+        ];
+        const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
+        const lineMaterial = new THREE.LineBasicMaterial({
+          color: 0x7B77F2,
+          transparent: true,
+          opacity: 0.2
+        });
+        const line = new THREE.Line(lineGeometry, lineMaterial);
+        scene.add(line);
+      }
+    });
+
+    // Create central logo/name - animated splash
+    const centralGroup = new THREE.Group();
+    scene.add(centralGroup);
+
+    // Load GLB model
+    const loader = new GLTFLoader();
+    let bearModel = null;
+    
+    loader.load(
+      'bearbear002.glb',
+      function (gltf) {
+        bearModel = gltf.scene;
+        bearModel.scale.set(2, 2, 2);
+        bearModel.position.set(0, 0, 0);
+        
+        // Apply purple/blue materials to the model
+        bearModel.traverse((child) => {
+          if (child.isMesh) {
+            child.material = new THREE.MeshPhongMaterial({
+              color: 0xC5B8FF,
+              emissive: 0xC5B8FF,
+              emissiveIntensity: 2.0,
+              shininess: 100
+            });
+          }
+        });
+        
+        centralGroup.add(bearModel);
+      },
+      function (xhr) {
+        console.log((xhr.loaded / xhr.total * 100) + '% loaded');
+      },
+      function (error) {
+        console.error('Error loading model:', error);
+        // Fallback to original rings if model fails to load
+        createFallbackRings();
+      }
+    );
+
+    // Fallback function to create rings if GLB fails
+    function createFallbackRings() {
+      const rings = [];
+      for (let i = 0; i < 5; i++) {
+        const ringGeometry = new THREE.TorusGeometry(2 + i * 0.5, 0.15, 16, 100);
+        const ringMaterial = new THREE.MeshPhongMaterial({
+          color: 0x7B77F2,
+          emissive: 0x7B77F2,
+          emissiveIntensity: 0.8,
+          transparent: true,
+          opacity: 1 - (i * 0.15),
+          wireframe: true
+        });
+        const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+        ring.rotation.x = Math.random() * Math.PI;
+        ring.rotation.y = Math.random() * Math.PI;
+        ring.userData.speed = 0.01 + Math.random() * 0.02;
+        ring.userData.axis = new THREE.Vector3(
+          Math.random() - 0.5,
+          Math.random() - 0.5,
+          Math.random() - 0.5
+        ).normalize();
+        centralGroup.add(ring);
+        rings.push(ring);
+      }
+      window.fallbackRings = rings;
+    }
+
+    // Create glowing core sphere
+    const coreGeometry = new THREE.SphereGeometry(1, 32, 32);
+    const coreMaterial = new THREE.MeshPhongMaterial({
+      color: 0xB1A7F2,
+      emissive: 0xB1A7F2,
+      emissiveIntensity: 2,
+      transparent: true,
+      opacity: 0.3
+    });
+    const coreSphere = new THREE.Mesh(coreGeometry, coreMaterial);
+    centralGroup.add(coreSphere);
+
+    // Remove outer wireframe sphere - let the model be the focus
+
+    // Raycaster for interactions
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let hoveredSphere = null;
+
+    // Navigation state
+    let currentSection = 'intro';
+    let currentExperienceIndex = 0;
+    const totalExperiences = 4;
+
+    // Experience navigation functions
+    window.nextExperience = function() {
+      currentExperienceIndex = (currentExperienceIndex + 1) % totalExperiences;
+      updateExperienceView();
+    };
+
+    window.prevExperience = function() {
+      currentExperienceIndex = (currentExperienceIndex - 1 + totalExperiences) % totalExperiences;
+      updateExperienceView();
+    };
+
+    window.goToExperience = function(index) {
+      currentExperienceIndex = index;
+      updateExperienceView();
+    };
+
+    function updateExperienceView() {
+      const items = document.querySelectorAll('.timeline-item');
+      const dots = document.querySelectorAll('.timeline-nav-dot');
+      
+      items.forEach((item, index) => {
+        // Remove animation classes first
+        item.classList.remove('zoom-out', 'zoom-in');
+        
+        if (item.classList.contains('active') && index !== currentExperienceIndex) {
+          // Current active card zooming out
+          item.classList.add('zoom-out');
+          setTimeout(() => {
+            item.classList.remove('active');
+          }, 400);
+        } else if (!item.classList.contains('active') && index === currentExperienceIndex) {
+          // New card zooming in
+          item.classList.add('active', 'zoom-in');
+        }
+      });
+
+      dots.forEach((dot, index) => {
+        if (index === currentExperienceIndex) {
+          dot.classList.add('active');
+        } else {
+          dot.classList.remove('active');
+        }
+      });
+    }
+
+    // Idle timer for instructions
+    let idleTimer;
+    const instructionsEl = document.getElementById('instructions');
+    
+    function hideInstructions() {
+      instructionsEl.classList.add('fade-out');
+    }
+    
+    function showInstructions() {
+      instructionsEl.classList.remove('fade-out');
+    }
+    
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      hideInstructions();
+      idleTimer = setTimeout(showInstructions, 5000);
+    }
+    
+    // Start the timer initially
+    resetIdleTimer();
+
+    // Event listeners
+    window.addEventListener('mousemove', (event) => {
+      resetIdleTimer(); // Reset timer on mouse move
+      
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      // Check for hover on skill spheres (only on skills page)
+      if (currentSection !== 'skills') return;
+      
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(skillMeshes);
+      
+      // Reset previous hovered sphere
+      if (hoveredSphere && !intersects.find(i => i.object === hoveredSphere)) {
+        hoveredSphere.material.emissiveIntensity = 0.6;
+        hoveredSphere = null;
+        document.body.style.cursor = 'default';
+      }
+      
+      // Set new hovered sphere
+      if (intersects.length > 0) {
+        const newHoveredSphere = intersects[0].object;
+        if (newHoveredSphere !== hoveredSphere) {
+          hoveredSphere = newHoveredSphere;
+          hoveredSphere.material.emissiveIntensity = 2.0;
+          document.body.style.cursor = 'pointer';
+          
+          // Reset hover particles
+          const positions = hoverParticlesGeometry.attributes.position.array;
+          for(let i = 0; i < hoverParticlesCount; i++) {
+            const angle = (i / hoverParticlesCount) * Math.PI * 2;
+            const radius = 0.6;
+            positions[i * 3] = hoveredSphere.position.x + Math.cos(angle) * radius;
+            positions[i * 3 + 1] = hoveredSphere.position.y + Math.sin(angle) * radius;
+            positions[i * 3 + 2] = hoveredSphere.position.z + Math.sin(angle * 2) * radius;
+            
+            hoverVelocities[i * 3] = (Math.random() - 0.5) * 0.15;
+            hoverVelocities[i * 3 + 1] = (Math.random() - 0.5) * 0.15;
+            hoverVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.15;
+          }
+          hoverParticlesGeometry.attributes.position.needsUpdate = true;
+          hoverParticlesMaterial.opacity = 1;
+        }
+      }
+    });
+
+    window.addEventListener('click', (event) => {
+      resetIdleTimer(); // Reset timer on click
+      
+      // Only allow skill sphere clicks on skills page
+      if (currentSection !== 'skills') return;
+      
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(skillMeshes);
+      
+      if (intersects.length > 0) {
+        const skill = intersects[0].object.userData;
+        document.getElementById('skill-title').textContent = skill.name;
+        document.getElementById('skill-description').textContent = skill.desc;
+        document.getElementById('skill-detail').classList.add('visible');
+        
+        // Pulse animation
+        intersects[0].object.scale.set(1.5, 1.5, 1.5);
+        setTimeout(() => {
+          intersects[0].object.scale.set(1, 1, 1);
+        }, 300);
+      }
+    });
+
+    // Navigation buttons
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        resetIdleTimer(); // Reset timer on navigation
+        
+        const section = btn.dataset.section;
+        
+        // Update active button
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        // Hide all sections
+        document.getElementById('intro-panel').classList.add('hidden');
+        document.getElementById('experience-section').classList.add('hidden');
+        document.getElementById('contact-panel').classList.add('hidden');
+        document.getElementById('skill-detail').classList.remove('visible');
+        
+        // Show selected section
+        if (section === 'intro') {
+          document.getElementById('intro-panel').classList.remove('hidden');
+          controls.autoRotate = true;
+          controls.enabled = true;
+          centralGroup.visible = true;
+          skillMeshes.forEach(m => m.visible = false);
+        } else if (section === 'experience') {
+          document.getElementById('experience-section').classList.remove('hidden');
+          controls.autoRotate = false;
+          controls.enabled = false;
+          centralGroup.visible = false;
+          skillMeshes.forEach(m => m.visible = false);
+        } else if (section === 'skills') {
+          controls.autoRotate = true;
+          controls.enabled = true;
+          camera.position.set(0, 0, 10);
+          centralGroup.visible = true;
+          skillMeshes.forEach(m => m.visible = true);
+        } else if (section === 'contact') {
+          document.getElementById('contact-panel').classList.remove('hidden');
+          controls.autoRotate = false;
+          controls.enabled = true;
+          camera.position.set(0, 0, 8);
+          centralGroup.visible = false;
+          skillMeshes.forEach(m => m.visible = false);
+        }
+        
+        currentSection = section;
+      });
+    });
+
+    // Initialize visibility
+    centralGroup.visible = true;
+    skillMeshes.forEach(m => m.visible = false);
+
+    // Window resize
+    window.addEventListener('resize', () => {
+      resetIdleTimer(); // Reset timer on resize
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Add scroll/wheel event listener
+    window.addEventListener('wheel', () => {
+      resetIdleTimer(); // Reset timer on scroll
+    });
+
+    // Add keyboard event listener
+    window.addEventListener('keydown', () => {
+      resetIdleTimer(); // Reset timer on keyboard input
+    });
+
+    // Animation loop
+    let time = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      time += 0.01;
+
+      // Animate central splash
+      if (bearModel) {
+        bearModel.rotation.y += 0.01;
+        bearModel.position.y = Math.sin(time * 0.5) * 0.3;
+      } else if (window.fallbackRings) {
+        window.fallbackRings.forEach((ring, index) => {
+          ring.rotateOnAxis(ring.userData.axis, ring.userData.speed);
+        });
+      }
+      
+      coreSphere.scale.set(
+        1 + Math.sin(time * 2) * 0.1,
+        1 + Math.sin(time * 2) * 0.1,
+        1 + Math.sin(time * 2) * 0.1
+      );
+      coreSphere.material.emissiveIntensity = 2 + Math.sin(time * 3) * 0.5;
+      
+      // Rotate entire central group
+      centralGroup.rotation.y += 0.002;
+
+      // Animate skill spheres
+      skillMeshes.forEach((mesh, index) => {
+        let pulseScale = 1 + Math.sin(time * mesh.userData.pulseSpeed) * 0.1;
+        
+        // Extra scale for hovered sphere
+        if (mesh === hoveredSphere) {
+          pulseScale *= 1.3;
+        }
+        
+        mesh.scale.set(pulseScale, pulseScale, pulseScale);
+        
+        // Orbit animation
+        const angle = time * 0.2 + index * (Math.PI * 2 / skillMeshes.length);
+        const radius = 5;
+        mesh.position.x = Math.cos(angle) * radius;
+        mesh.position.z = Math.sin(angle) * radius;
+        mesh.position.y = Math.sin(time * 0.5 + index) * 2;
+      });
+
+      // Animate particles
+      particlesMesh.rotation.y += 0.0005;
+
+      // Animate hover particles
+      if (hoveredSphere) {
+        const positions = hoverParticlesGeometry.attributes.position.array;
+        for(let i = 0; i < hoverParticlesCount; i++) {
+          positions[i * 3] += hoverVelocities[i * 3];
+          positions[i * 3 + 1] += hoverVelocities[i * 3 + 1];
+          positions[i * 3 + 2] += hoverVelocities[i * 3 + 2];
+          
+          // Add some acceleration away from center
+          const dx = positions[i * 3] - hoveredSphere.position.x;
+          const dy = positions[i * 3 + 1] - hoveredSphere.position.y;
+          const dz = positions[i * 3 + 2] - hoveredSphere.position.z;
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          
+          if (dist > 0) {
+            hoverVelocities[i * 3] += (dx / dist) * 0.01;
+            hoverVelocities[i * 3 + 1] += (dy / dist) * 0.01;
+            hoverVelocities[i * 3 + 2] += (dz / dist) * 0.01;
+          }
+        }
+        hoverParticlesGeometry.attributes.position.needsUpdate = true;
+        
+        // Fade out particles over time
+        if (hoverParticlesMaterial.opacity > 0) {
+          hoverParticlesMaterial.opacity -= 0.015;
+        }
+      } else {
+        hoverParticlesMaterial.opacity = 0;
+      }
+
+      // Animate lights
+      pointLight1.position.x = Math.sin(time) * 10;
+      pointLight1.position.z = Math.cos(time) * 10;
+      pointLight2.position.x = Math.cos(time) * 10;
+      pointLight2.position.z = Math.sin(time) * 10;
+
+      controls.update();
+      composer.render();
+    }
+
+    animate();
+  </script>
+</body>
+</html>
